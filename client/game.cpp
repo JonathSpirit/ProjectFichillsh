@@ -57,12 +57,36 @@ void GameHandler::pushStaticCollider(fge::RectFloat const& rect)
     b2ShapeDef groundShapeDef = b2DefaultShapeDef();
     b2CreatePolygonShape(bodyId, &groundShapeDef, &groundBox);
 }
-void GameHandler::updateWorld()
+void GameHandler::updateWorld(fge::DeltaTime const& deltaTime)
 {
-    constexpr float timeStep = 1.0f / 60.0f;
-    constexpr int subStepCount = 4;
+    // Fixed timestep with interpolation, see https://gafferongames.com/post/fix_your_timestep/
+    // The simulation always advances by F_PHYSICS_TIMESTEP, whatever the framerate is.
+    // The remaining time (accumulator) is used to interpolate the rendered state between
+    // the previous and the current physics state.
+    auto frameTime = fge::DurationToSecondFloat(deltaTime);
 
-    b2World_Step(this->g_bworld, timeStep, subStepCount);
+    // Avoid the "spiral of death" when a frame takes too long (breakpoint, window drag, loading...)
+    frameTime = std::min(frameTime, F_PHYSICS_MAX_FRAME_TIME);
+
+    this->g_physicsAccumulator += frameTime;
+
+    auto* player = this->getPlayer();
+
+    while (this->g_physicsAccumulator >= F_PHYSICS_TIMESTEP)
+    {
+        if (player != nullptr)
+        {
+            player->savePhysicsState();
+        }
+        b2World_Step(this->g_bworld, F_PHYSICS_TIMESTEP, F_PHYSICS_SUBSTEP_COUNT);
+        this->g_physicsAccumulator -= F_PHYSICS_TIMESTEP;
+    }
+
+    if (player != nullptr)
+    {
+        float const alpha = this->g_physicsAccumulator / F_PHYSICS_TIMESTEP;
+        player->interpolatePhysicsState(alpha);
+    }
 }
 
 Player* GameHandler::getPlayer() const
@@ -80,7 +104,7 @@ fge::Scene& GameHandler::getScene() const
 
 void GameHandler::update(fge::DeltaTime const& deltaTime)
 {
-    this->updateWorld();
+    this->updateWorld(deltaTime);
 
     this->g_checkTime += deltaTime;
     if (this->g_checkTime >= std::chrono::milliseconds(F_GAME_CHECK_TIME_MS))

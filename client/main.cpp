@@ -466,6 +466,7 @@ public:
             auto const deltaTime = std::chrono::duration_cast<fge::DeltaTime>(mainClock.restart());
             this->update(renderWindow, event, deltaTime);
             gGameHandler->update(deltaTime);
+            objPlayer->centerCamera(renderWindow);
 
             //Drawing
             auto imageIndex = renderWindow.prepareNextFrame(nullptr, FGE_RENDER_TIMEOUT_BLOCKING);
@@ -629,7 +630,7 @@ int main(int argc, char* argv[])
         messageBoxData.numbuttons = std::size(buttons);
         messageBoxData.buttons = buttons;
         int buttonId = 1; // Default to "No"
-        if (SDL_ShowMessageBox(&messageBoxData, &buttonId) < 0)
+        if (!SDL_ShowMessageBox(&messageBoxData, &buttonId))
         {
             std::cout << "Error displaying message box: " << SDL_GetError() << std::endl;
             std::cout << "Can't ask for update, if you want to update it, please go to the game main website"
@@ -692,7 +693,6 @@ int main(int argc, char* argv[])
     fge::RenderWindow renderWindow(vulkanContext, window);
     renderWindow.setClearColor(fge::Color(239, 205, 173));
     renderWindow.setPresentMode(VK_PRESENT_MODE_FIFO_KHR);
-    //renderWindow.setVerticalSyncEnabled( sc::ConfigVsync() );
 
     fge::net::ClientSideNetUdp network;
 

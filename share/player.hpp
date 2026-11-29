@@ -10,7 +10,7 @@
     #include "box2d/box2d.h"
 #endif
 
-#define F_PLAYER_SPEED 30.0f
+#define F_PLAYER_SPEED 60.0f
 #define F_BAIT_SPEED 2.0f
 #define F_BAIT_THROW_LENGTH 12.0f
 
@@ -175,6 +175,12 @@ public:
 
     void allowUserControl(bool allow);
 
+#ifndef FGE_DEF_SERVER
+    void savePhysicsState();
+    void interpolatePhysicsState(float alpha);
+    void centerCamera(fge::RenderTarget& target) const;
+#endif
+
 private:
     fge::ObjAnimation g_objAnim;
     fge::ObjAnimation g_objAnimShadow;
@@ -184,6 +190,7 @@ private:
     void* g_audioWalking = nullptr;
 #else
     b2BodyId g_bodyId;
+    fge::Vector2f g_previousBodyPosition;
     MIX_Track* g_audioWalking = nullptr;
 #endif
     States g_state = States::WALKING;

@@ -38,6 +38,10 @@
 #define F_GAME_FISH_COUNTDOWN_MAX 180
 #define F_GAME_FISH_COUNTDOWN_MIN 30
 
+#define F_PHYSICS_TIMESTEP (1.0f / 60.0f)
+#define F_PHYSICS_SUBSTEP_COUNT 4
+#define F_PHYSICS_MAX_FRAME_TIME 0.25f
+
 #define F_MINIGAME_DIFFICULTY_START 0.0f
 #define F_MINIGAME_DIFFICULTY_RARITY_COMMON 30.0f
 #define F_MINIGAME_DIFFICULTY_RARITY_UNCOMMON 60.0f
@@ -105,7 +109,7 @@ public:
     void createWorld();
     [[nodiscard]] b2WorldId getWorld() const;
     void pushStaticCollider(fge::RectFloat const& rect);
-    void updateWorld();
+    void updateWorld(fge::DeltaTime const& deltaTime);
 
     [[nodiscard]] Player* getPlayer() const;
     [[nodiscard]] fge::Scene& getScene() const;
@@ -139,6 +143,7 @@ public:
 
 private:
     b2WorldId g_bworld{};
+    float g_physicsAccumulator = 0.0f;
     fge::DeltaTime g_checkTime{0};
     fge::Scene* g_scene;
     fge::net::ClientSideNetUdp* g_network;

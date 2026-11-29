@@ -546,15 +546,7 @@ FGE_OBJ_UPDATE_BODY(Player)
         break;
     }
 
-    //Camera movement
-    auto view = target.getView();
-    view.setCenter(this->getPosition());
-    target.setView(view);
-
-    //Update position
-    auto const bpos = b2Body_GetPosition(this->g_bodyId);
-    this->setPosition({bpos.x, bpos.y});
-    this->g_serverPosition = this->getPosition();
+    //Position is updated by GameHandler::updateWorld() via interpolatePhysicsState()
 
     //Update plan
     float distanceDown = std::numeric_limits<float>::max();
@@ -645,6 +637,7 @@ void Player::first(fge::Scene& scene)
     bodyDef.fixedRotation = true;
 
     this->g_bodyId = b2CreateBody(gGameHandler->getWorld(), &bodyDef);
+    this->g_previousBodyPosition = this->getPosition();
 
     b2Polygon dynamicBox = b2MakeRoundedBox(2.0f, 2.0f, 2.0f);
 
@@ -920,12 +913,44 @@ void Player::boxMove(fge::Vector2f const& move)
     if (this->g_isUserControlled)
     {
 #ifndef FGE_DEF_SERVER
-        b2Body_SetTransform(this->g_bodyId, {this->getPosition().x + move.x, this->getPosition().y + move.y},
-                            b2MakeRot(0.0f));
+        auto const bpos = b2Body_GetPosition(this->g_bodyId);
+        b2Body_SetTransform(this->g_bodyId, {bpos.x + move.x, bpos.y + move.y}, b2MakeRot(0.0f));
+        //Teleport: no interpolation between the old and the new position
+        this->g_previousBodyPosition += move;
 #endif
     }
     this->move(move);
 }
+#ifndef FGE_DEF_SERVER
+void Player::savePhysicsState()
+{
+    if (!this->g_isUserControlled)
+    {
+        return;
+    }
+    auto const bpos = b2Body_GetPosition(this->g_bodyId);
+    this->g_previousBodyPosition = {bpos.x, bpos.y};
+}
+void Player::interpolatePhysicsState(float alpha)
+{
+    if (!this->g_isUserControlled)
+    {
+        return;
+    }
+    auto const bpos = b2Body_GetPosition(this->g_bodyId);
+    fge::Vector2f const currentPosition{bpos.x, bpos.y};
+
+    this->setPosition(currentPosition * alpha + this->g_previousBodyPosition * (1.0f - alpha));
+    this->g_serverPosition = this->getPosition();
+}
+void Player::centerCamera(fge::RenderTarget& target) const
+{
+    auto view = target.getView();
+    view.setCenter(this->getPosition());
+    target.setView(view);
+}
+#endif
+
 bool Player::isFishing() const
 {
     return this->g_state == States::FISHING;
