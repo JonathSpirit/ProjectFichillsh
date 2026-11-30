@@ -931,11 +931,12 @@ void SellingFish::update(fge::RenderTarget& target,
             this->g_moneyText.setFillColor(fge::Color::Yellow);
             this->g_moneyText.setOutlineColor(fge::Color::Black);
             this->g_moneyText.setOutlineThickness(1);
-            this->g_moneyText.setString("+" + fge::string::ToStr(this->g_fishValue, 0, false) + "$");
+            this->g_moneyText.setString("+" + fge::string::ToStr(this->g_fishValue, 0, false));
             this->g_moneyText.setScale(0.2f);
             this->g_moneyText.centerOriginFromLocalBounds();
             this->g_time = 0.0f;
             gGameHandler->addMoney(this->g_fishValue);
+            fge::Audio("coin").playAudio(FGE_AUDIO_AVAILABLE_TRACK, 0, 1.0f, true);
             this->g_state = States::MONEY_TEXT;
         }
         break;

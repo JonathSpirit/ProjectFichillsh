@@ -47,3 +47,8 @@ Original name : Book Closing
     URL : https://pixabay.com/sound-effects/film-special-effects-book-closing-414441/
     Author : Wolff-SFX
     Original license : Pixabay Content License
+
+Original name : Coin Jingle Trio
+    URL : https://pixabay.com/sound-effects/film-special-effects-coin-jingle-trio-89078/
+    Author : severaltimes (Freesound)
+    Original license : Pixabay Content License
