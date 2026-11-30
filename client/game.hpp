@@ -136,10 +136,13 @@ public:
 
     void sellAllFishes(fge::Vector2f const& sellerPosition);
     void addMoney(float money);
+    float getMoney() const;
 
     void openPlayerCollection();
     void closePlayerCollection();
     [[nodiscard]] bool isPlayerCollectionOpen() const;
+
+    fge::CallbackHandler<float> _onMoneyChange;
 
 private:
     b2WorldId g_bworld{};
@@ -347,7 +350,7 @@ private:
     std::size_t g_maxPage = 0;
 };
 
-class FishCollectionIcon : public fge::Object
+class FishCollectionIcon : public fge::Object, public fge::Subscriber
 {
 public:
     FishCollectionIcon() = default;
@@ -368,6 +371,38 @@ public:
 
 private:
     fge::DeclareChild<fge::ObjButton> g_button{this};
+    fge::DeclareChild<fge::ObjText> g_text{this};
+    enum class States
+    {
+        IDLE_HIDDEN,
+        SHOWING,
+        IDLE_SHOWN,
+        HIDING
+    } g_state = States::SHOWING;
+    float g_time = 0.0f;
+};
+
+class PlayerCoinIndicator : public fge::Object, public fge::Subscriber
+{
+public:
+    PlayerCoinIndicator() = default;
+    ~PlayerCoinIndicator() override = default;
+
+    FGE_OBJ_UPDATE_DECLARE
+    FGE_OBJ_DRAW_DECLARE
+
+    void first(fge::Scene& scene) override;
+
+    void callbackRegister(fge::Event& event, fge::GuiElementHandler* guiElementHandlerPtr) override;
+
+    char const* getClassName() const override;
+    char const* getReadableClassName() const override;
+
+    [[nodiscard]] fge::RectFloat getGlobalBounds() const override;
+    [[nodiscard]] fge::RectFloat getLocalBounds() const override;
+
+private:
+    fge::DeclareChild<fge::ObjSprite> g_sprite{this};
     fge::DeclareChild<fge::ObjText> g_text{this};
     enum class States
     {

@@ -108,6 +108,7 @@ public:
         fge::texture::gManager.loadFromFile("arrows", "resources/sprites/arrows.png");
         fge::texture::gManager.loadFromFile("close_1", "resources/sprites/close_1.png");
         fge::texture::gManager.loadFromFile("actionable", "resources/sprites/actionable.png");
+        fge::texture::gManager.loadFromFile("money", "resources/sprites/money.png");
 
 #if F_MINIGAME_DEBUG_SHOW_GRAPHS == 1
         fge::texture::gManager.loadFromFile("close", "resources/window/close.png");
@@ -234,6 +235,7 @@ public:
         objTopMap->_drawMode = fge::Object::DrawModes::DRAW_ALWAYS_HIDDEN;
 
         this->newObject<FishCollectionIcon>({FGE_SCENE_PLAN_HIGH_TOP});
+        this->newObject<PlayerCoinIndicator>({FGE_SCENE_PLAN_HIGH_TOP});
 
         // Create a tileMap object
         auto tilemap = fge::TileMap::create();

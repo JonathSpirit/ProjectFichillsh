@@ -93,7 +93,7 @@ void Seller::first(fge::Scene& scene)
     this->g_objAnimShadow.setColor({255, 255, 255, 30});
 
     this->g_objSpriteAction.setTexture("actionable");
-    this->g_objSpriteAction.setTextureRect(fge::RectInt{{0,16},{16,16}});
+    this->g_objSpriteAction.setTextureRect(fge::RectInt{{0, 16}, {16, 16}});
     this->g_objSpriteAction.centerOriginFromLocalBounds();
     this->g_objSpriteAction.setScale(0.3f);
     this->g_objSpriteAction.move({0.0f, -10.0f});

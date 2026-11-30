@@ -173,6 +173,7 @@ bool GameHandler::loadPlayerCollectionFromFile()
     }
 
     this->g_money = jsonFish.value("money", 0.0f);
+    this->_onMoneyChange.call(this->g_money);
 
     return true;
 }
@@ -249,6 +250,11 @@ void GameHandler::sellAllFishes(fge::Vector2f const& sellerPosition)
 void GameHandler::addMoney(float money)
 {
     this->g_money += money;
+    this->_onMoneyChange.call(this->g_money);
+}
+float GameHandler::getMoney() const
+{
+    return this->g_money;
 }
 
 void GameHandler::openPlayerCollection()
@@ -1558,7 +1564,7 @@ void FishCollectionIcon::callbackRegister(fge::Event& event, fge::GuiElementHand
     guiElementHandlerPtr->_onGuiResized.addLambda([&](fge::GuiElementHandler const& gui, fge::Vector2f const& arg) {
         this->updateAnchor();
         this->g_text->setPosition(this->g_button->getPosition() + fge::Vector2f{-20.0f, 20.0f});
-    });
+    }, this);
 
     event._onMouseMotion.addLambda([&](fge::Event const& evt, SDL_MouseMotionEvent const& arg) {
         if (gGameHandler->isPlayerCollectionOpen())
@@ -1571,7 +1577,7 @@ void FishCollectionIcon::callbackRegister(fge::Event& event, fge::GuiElementHand
             this->g_state = States::SHOWING;
         }
         this->g_time = 0.0f;
-    });
+    }, this);
 }
 
 char const* FishCollectionIcon::getClassName() const
@@ -1592,4 +1598,124 @@ fge::RectFloat FishCollectionIcon::getGlobalBounds() const
 fge::RectFloat FishCollectionIcon::getLocalBounds() const
 {
     return this->g_button->getLocalBounds();
+}
+
+//PlayerCoinIndicator
+
+FGE_OBJ_UPDATE_BODY(PlayerCoinIndicator)
+{
+    float const delta = fge::DurationToSecondFloat(deltaTime);
+    this->g_time += delta;
+
+    switch (this->g_state)
+    {
+    case States::IDLE_HIDDEN:
+        break;
+    case States::SHOWING:
+        this->setOrigin(fge::ReachVector(this->getOrigin(), {0.0f, 0.0f}, 300.0f, delta));
+        if (this->g_time >= 1.0f)
+        {
+            this->g_time = 0.0f;
+            this->g_state = States::IDLE_SHOWN;
+        }
+        break;
+    case States::IDLE_SHOWN:
+        if (this->g_time >= 3.0f)
+        {
+            this->g_time = 0.0f;
+            this->g_state = States::HIDING;
+        }
+        break;
+    case States::HIDING:
+        this->setOrigin(
+                fge::ReachVector(this->getOrigin(), {0.0f, 16.0f * this->g_sprite->getScale().y}, 300.0f, delta));
+        if (this->g_time >= 1.0f)
+        {
+            this->g_time = 0.0f;
+            this->g_state = States::IDLE_HIDDEN;
+        }
+        break;
+    }
+}
+
+FGE_OBJ_DRAW_BODY(PlayerCoinIndicator)
+{
+    auto const viewBackup = target.getView();
+    target.setView(target.getDefaultView());
+
+    auto copyStates = states.copy();
+    copyStates._resTransform.set(target.requestGlobalTransform(*this, copyStates._resTransform));
+
+    this->g_sprite->draw(target, copyStates);
+    this->g_text->draw(target, copyStates);
+
+    target.setView(viewBackup);
+}
+
+void PlayerCoinIndicator::first(fge::Scene& scene)
+{
+    this->_drawMode = DrawModes::DRAW_ALWAYS_DRAWN;
+
+    this->g_sprite->setTexture("money");
+    this->g_sprite->setTextureRect(fge::RectInt{{16 * 7, 0}, {16, 16}});
+    this->g_sprite->scale(4.0f);
+    this->g_sprite->ownViewExplicitlySetDefaultView(true);
+    this->g_sprite->centerOriginFromLocalBounds();
+    this->g_sprite->setColor(fge::Color::White.setAlpha(220));
+
+    this->g_text->setFont("default");
+    this->g_text->setCharacterSize(80);
+    this->g_text->scale(1.0f);
+    this->g_text->setFillColor(fge::Color::Yellow.setAlpha(220));
+    this->g_text->setOutlineColor(fge::Color::Black.setAlpha(220));
+    this->g_text->setOutlineThickness(1.0f);
+    this->g_text->setString(fge::string::ToStr(gGameHandler->getMoney(), 0, false));
+
+    this->setAnchor(Anchor::Types::ANCHOR_UPLEFT_CORNER, {Anchor::Shifts::SHIFT_NONE, Anchor::Shifts::SHIFT_NONE});
+    this->updateAnchor();
+    this->g_text->setPosition(this->g_sprite->getPosition() + fge::Vector2f{40.0f, -60.0f});
+}
+
+void PlayerCoinIndicator::callbackRegister(fge::Event& event, fge::GuiElementHandler* guiElementHandlerPtr)
+{
+    guiElementHandlerPtr->_onGuiResized.addLambda([&](fge::GuiElementHandler const& gui, fge::Vector2f const& arg) {
+        this->updateAnchor();
+        this->g_text->setPosition(this->g_sprite->getPosition() + fge::Vector2f{-20.0f, 20.0f});
+    }, this);
+
+    event._onMouseMotion.addLambda([&](fge::Event const& evt, SDL_MouseMotionEvent const& arg) {
+        if (gGameHandler->isPlayerCollectionOpen())
+        {
+            return;
+        }
+
+        if (this->g_state == States::HIDING || this->g_state == States::IDLE_HIDDEN)
+        {
+            this->g_state = States::SHOWING;
+        }
+        this->g_time = 0.0f;
+    }, this);
+
+    gGameHandler->_onMoneyChange.addLambda(
+            [&](float money) { this->g_text->setString(fge::string::ToStr(money, 0, false)); }, this);
+}
+
+char const* PlayerCoinIndicator::getClassName() const
+{
+    return "FISH_COIN_INDICATOR";
+}
+
+char const* PlayerCoinIndicator::getReadableClassName() const
+{
+    return "fish coin indicator";
+}
+
+fge::RectFloat PlayerCoinIndicator::getGlobalBounds() const
+{
+    return this->getTransform() * this->g_sprite->getGlobalBounds();
+}
+
+fge::RectFloat PlayerCoinIndicator::getLocalBounds() const
+{
+    return this->g_sprite->getLocalBounds();
 }
