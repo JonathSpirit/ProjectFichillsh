@@ -107,6 +107,7 @@ public:
         fge::texture::gManager.loadFromFile("book_3", "resources/sprites/book_3.png");
         fge::texture::gManager.loadFromFile("arrows", "resources/sprites/arrows.png");
         fge::texture::gManager.loadFromFile("close_1", "resources/sprites/close_1.png");
+        fge::texture::gManager.loadFromFile("actionable", "resources/sprites/actionable.png");
 
 #if F_MINIGAME_DEBUG_SHOW_GRAPHS == 1
         fge::texture::gManager.loadFromFile("close", "resources/window/close.png");
