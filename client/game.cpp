@@ -1563,7 +1563,9 @@ void FishCollectionIcon::callbackRegister(fge::Event& event, fge::GuiElementHand
 
     guiElementHandlerPtr->_onGuiResized.addLambda([&](fge::GuiElementHandler const& gui, fge::Vector2f const& arg) {
         this->updateAnchor();
-        this->g_text->setPosition(this->g_button->getPosition() + fge::Vector2f{-20.0f, 20.0f});
+        this->setOrigin({0.0f, 0.0f});
+        this->g_state = States::IDLE_SHOWN;
+        this->g_time = 0.0f;
     }, this);
 
     event._onMouseMotion.addLambda([&](fge::Event const& evt, SDL_MouseMotionEvent const& arg) {
@@ -1680,7 +1682,9 @@ void PlayerCoinIndicator::callbackRegister(fge::Event& event, fge::GuiElementHan
 {
     guiElementHandlerPtr->_onGuiResized.addLambda([&](fge::GuiElementHandler const& gui, fge::Vector2f const& arg) {
         this->updateAnchor();
-        this->g_text->setPosition(this->g_sprite->getPosition() + fge::Vector2f{-20.0f, 20.0f});
+        this->setOrigin({0.0f, 0.0f});
+        this->g_state = States::IDLE_SHOWN;
+        this->g_time = 0.0f;
     }, this);
 
     event._onMouseMotion.addLambda([&](fge::Event const& evt, SDL_MouseMotionEvent const& arg) {

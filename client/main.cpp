@@ -223,10 +223,23 @@ public:
                                   "resources/sprites/fishes/duck-fish.png");
 
         //Prepare the view
-        auto view = renderWindow.getView();
+        auto view = renderWindow.getDefaultView();
         view.zoom(0.1f);
         view.setCenter({0, 0});
         renderWindow.setView(view);
+
+        //Events
+        event._onWindowEvent.addLambda([&](fge::Event const& event, SDL_WindowEvent const& arg) {
+            if (arg.type == SDL_EVENT_WINDOW_RESIZED)
+            {
+                guiElementHandler.checkViewSize();
+
+                auto view = renderWindow.getDefaultView();
+                view.zoom(0.1f);
+                view.setCenter({0, 0});
+                renderWindow.setView(view);
+            }
+        });
 
         // Creating objects
         auto* objTopMap = this->newObject<fge::ObjRenderMap>({FGE_SCENE_PLAN_HIGH_TOP});
