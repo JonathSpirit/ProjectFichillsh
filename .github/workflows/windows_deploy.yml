@@ -61,6 +61,7 @@ jobs:
     - name: Build
       run: '"$FGE_DEPLOY" build -- -DFastEngine_DIR="$FGE_CONFIG_DIR"'
 
+    # fgeDeploy installs into install-deploy/<project name> and zips into dist/
     - name: Sign
       uses: skymatic/code-sign-action@v3
       with:
@@ -70,7 +71,7 @@ jobs:
         certificatename: '${{ secrets.CERTNAME }}'
         description: 'https://github.com/JonathSpirit/ProjectFichillsh'
         timestampUrl: 'http://timestamp.digicert.com'
-        folder: 'install\Fichillsh'
+        folder: '${{ github.workspace }}\install-deploy\Fichillsh'
         recursive: true
 
     # Also exports RELEASE_TAG for the release step
@@ -80,7 +81,7 @@ jobs:
     - uses: actions/upload-artifact@v7
       with:
         name: Windows64
-        path: install/Fichillsh
+        path: install-deploy/Fichillsh
         if-no-files-found: error
         retention-days: 3
         compression-level: 9

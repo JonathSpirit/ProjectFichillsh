@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.23)
-project(Fichillsh)
+project(Fichillsh VERSION 0.3.0)
 
 include(FetchContent)
 
@@ -65,6 +65,12 @@ target_sources(${PROJECT_SERVER} PRIVATE server/main.cpp)
 
 target_sources(${PROJECT_SERVER} PRIVATE share/network.hpp)
 target_sources(${PROJECT_SERVER} PRIVATE share/player.cpp share/player.hpp)
+
+#Version, single source of truth is the project() call above (also read by fgeDeploy)
+target_compile_definitions(${PROJECT_CLIENT} PRIVATE
+        F_TAG_MAJOR=${PROJECT_VERSION_MAJOR}
+        F_TAG_MINOR=${PROJECT_VERSION_MINOR}
+        F_TAG_PATCH=${PROJECT_VERSION_PATCH})
 
 #Dependencies
 add_dependencies(${PROJECT_CLIENT} box2d GRUpdater GRUpdaterCmd)

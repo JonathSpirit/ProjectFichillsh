@@ -31,7 +31,7 @@ jobs:
       with:
         repository: 'JonathSpirit/FastEngine'
         fileName: 'FastEngine-windows-ucrt-x86_64-ucrt64.zip'
-        tag: 'v0.9.4'
+        tag: 'v0.9.6'
         preRelease: true
         extract: true
     

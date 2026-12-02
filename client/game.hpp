@@ -17,9 +17,7 @@
 
 #include "fish.hpp"
 
-#define F_TAG_MAJOR 0
-#define F_TAG_MINOR 3
-#define F_TAG_PATCH 0
+//F_TAG_MAJOR, F_TAG_MINOR and F_TAG_PATCH are defined by CMake from the project version
 #define F_TAG_STR                                                                                                      \
     "v" GRUPDATER_TOSTRING(F_TAG_MAJOR) "." GRUPDATER_TOSTRING(F_TAG_MINOR) "." GRUPDATER_TOSTRING(F_TAG_PATCH)
 #define F_TAG                                                                                                          \
