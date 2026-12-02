@@ -22,7 +22,7 @@ jobs:
         shell: msys2 {0}
     
     steps:
-    - uses: actions/checkout@v5
+    - uses: actions/checkout@v7
       with:
         submodules: 'recursive'
     
@@ -64,7 +64,7 @@ jobs:
       run: cmake -E make_directory "${{github.workspace}}\build"
     
     - name: Get number of CPU cores
-      uses: SimenB/github-actions-cpu-cores@v2
+      uses: SimenB/github-actions-cpu-cores@v3
       id: cpu-cores
       
     - name: I love using multiple path seperator
