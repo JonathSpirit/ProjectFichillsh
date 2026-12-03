@@ -10,7 +10,10 @@ jobs:
   deploy:
     runs-on: windows-latest
     permissions:
-      contents: write
+      contents: write         # create the draft release
+      id-token: write         # sign the build provenance attestation (Sigstore)
+      attestations: write     # store the attestation
+      artifact-metadata: write
     defaults:
       run:
         shell: msys2 {0}
@@ -58,22 +61,16 @@ jobs:
     - name: Build
       run: '"$FGE_DEPLOY" build -- -DFastEngine_DIR="$FGE_CONFIG_DIR"'
 
-    # fgeDeploy installs into install-deploy/<project name> and zips into dist/
-    - name: Sign
-      uses: skymatic/code-sign-action@v3
-      with:
-        certificate: '${{ secrets.CERTIFICATE }}'
-        password: '${{ secrets.PASSWORD }}'
-        certificatesha1: '${{ secrets.CERTHASH }}'
-        certificatename: '${{ secrets.CERTNAME }}'
-        description: 'https://github.com/JonathSpirit/ProjectFichillsh'
-        timestampUrl: 'http://timestamp.digicert.com'
-        folder: '${{ github.workspace }}\install-deploy\Fichillsh'
-        recursive: true
-
-    # Also exports RELEASE_TAG for the release step
+    # fgeDeploy installs into install-deploy/<project name> and zips into dist/.
+    # Also exports RELEASE_TAG for the release step.
     - name: Package
       run: '"$FGE_DEPLOY" package'
+
+    # Binaries are not Authenticode signed, instead the release zip gets a build provenance attestation.
+    # Verify with: gh attestation verify <zip> -R JonathSpirit/ProjectFichillsh
+    - uses: actions/attest@v4
+      with:
+        subject-path: 'dist/*.zip'
 
     - uses: actions/upload-artifact@v7
       with:
