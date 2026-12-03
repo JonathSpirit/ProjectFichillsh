@@ -1,0 +1,58 @@
+name: linux_build_gcc_64bit
+
+on:
+  push:
+  pull_request:
+    types: [opened, reopened]
+
+env:
+  BUILD_TYPE: Release
+  # FastEngine release used to build the game
+  FASTENGINE_TAG: v0.9.6
+
+jobs:
+  build:
+    # Must not be older than the runner used to build the FastEngine release (glibc version)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        submodules: 'recursive'
+
+    - uses: robinraju/release-downloader@v1
+      with:
+        repository: 'JonathSpirit/FastEngine'
+        fileName: 'FastEngine-linux-64.zip'
+        tag: ${{ env.FASTENGINE_TAG }}
+        preRelease: true
+        extract: true
+        out-file-path: 'fastengine'
+
+    # SDL3 and the other FastEngine dependencies are shipped with the release,
+    # only GRUpdater dependencies (OpenSSL, libzip) are needed from the system.
+    # zipcmp/zipmerge/ziptool are required by the libzip CMake config on Ubuntu.
+    - name: Install dependencies
+      run: sudo apt-get update && sudo apt-get install -y libssl-dev libzip-dev zipcmp zipmerge ziptool
+
+    # The extracted folder name contains the FastEngine version, so it's searched instead of written here.
+    - name: Locate FastEngine
+      run: |
+        CONFIG=$(find fastengine -name FastEngineConfig.cmake -print -quit)
+        if [ -z "$CONFIG" ]; then
+          echo "FastEngineConfig.cmake is missing from FastEngine $FASTENGINE_TAG"
+          exit 1
+        fi
+        echo "FGE_CONFIG_DIR=$PWD/$(dirname "$CONFIG")" >> $GITHUB_ENV
+
+    - name: Configure
+      run: cmake -S . -B build -DCMAKE_BUILD_TYPE="$BUILD_TYPE" -DFastEngine_DIR="$FGE_CONFIG_DIR"
+
+    - name: Build
+      run: cmake --build build --parallel $(nproc)
+
+    - name: Install
+      run: cmake --install build --prefix install

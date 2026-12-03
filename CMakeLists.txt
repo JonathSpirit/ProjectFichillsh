@@ -128,7 +128,7 @@ install(FILES ${CMAKE_SOURCE_DIR}/RESOURCES_LICENSE DESTINATION ${ProjectInstall
 install(FILES ${CMAKE_SOURCE_DIR}/dynamicFiles.json DESTINATION ${ProjectInstallBinDir})
 install(FILES ${CMAKE_SOURCE_DIR}/server.json DESTINATION ${ProjectInstallBinDir})
 
-install(TARGETS GRUpdater RUNTIME DESTINATION ${ProjectInstallBinDir})
+install(TARGETS GRUpdater RUNTIME DESTINATION ${ProjectInstallBinDir} LIBRARY DESTINATION ${ProjectInstallBinDir})
 install(TARGETS GRUpdaterCmd RUNTIME DESTINATION ${ProjectInstallBinDir})
 
 #Install all dlls dependencies on windows

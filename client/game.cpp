@@ -549,7 +549,7 @@ FGE_OBJ_UPDATE_BODY(Minigame)
         return;
     case States::FISH_TIME:
         this->g_fishTime.setScale(
-                (std::sinf(2.0f * static_cast<float>(FGE_MATH_PI) * 0.7f * this->g_currentTime) + 1.0f) / 2.0f);
+                (std::sin(2.0f * static_cast<float>(FGE_MATH_PI) * 0.7f * this->g_currentTime) + 1.0f) / 2.0f);
         if (this->g_currentTime >= 1.0f / (0.7f * static_cast<float>(FGE_MATH_PI) / 2.0f))
         {
             this->g_currentTime = 0.0f;
