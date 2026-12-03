@@ -40,10 +40,7 @@ jobs:
           mingw-w64-ucrt-x86_64-make
           mingw-w64-ucrt-x86_64-libzip
           mingw-w64-ucrt-x86_64-openssl
-
-    # CMake is pinned to the version the previous workflow used
-    - name: Install CMake
-      run: pacman -U --noconfirm https://repo.msys2.org/mingw/ucrt64/mingw-w64-ucrt-x86_64-cmake-3.30.5-1-any.pkg.tar.zst
+          mingw-w64-ucrt-x86_64-cmake
 
     # The extracted folder name contains the FastEngine version, so it's searched instead of written here.
     # cygpath -m gives Windows paths with forward slashes, understood by both fgeDeploy and CMake.
