@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.23)
-project(Fichillsh VERSION 0.3.0)
+project(Fichillsh VERSION 0.4.0)
 
 include(FetchContent)
 
@@ -18,6 +18,13 @@ else()
 endif()
 
 find_package(FastEngine REQUIRED)
+
+#Linux: the executables and libraries search their shared libraries next to them,
+#must be set before fetching GRUpdater so its library gets it too
+if (UNIX AND NOT APPLE)
+    set(CMAKE_INSTALL_RPATH "$ORIGIN")
+    set(ProjectRuntimeDependencySet RUNTIME_DEPENDENCY_SET ProjectRuntimeDependencies)
+endif()
 
 #Fetch GRUpdater
 FetchContent_Declare(
@@ -119,8 +126,8 @@ include(GNUInstallDirs)
 
 set(ProjectInstallBinDir ${PROJECT_NAME})
 
-install(TARGETS ${PROJECT_CLIENT} RUNTIME DESTINATION ${ProjectInstallBinDir})
-install(TARGETS ${PROJECT_SERVER} RUNTIME DESTINATION ${ProjectInstallBinDir})
+install(TARGETS ${PROJECT_CLIENT} ${ProjectRuntimeDependencySet} RUNTIME DESTINATION ${ProjectInstallBinDir})
+install(TARGETS ${PROJECT_SERVER} ${ProjectRuntimeDependencySet} RUNTIME DESTINATION ${ProjectInstallBinDir})
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/resources DESTINATION ${ProjectInstallBinDir})
 install(FILES ${CMAKE_SOURCE_DIR}/README.md DESTINATION ${ProjectInstallBinDir})
 install(FILES ${CMAKE_SOURCE_DIR}/LICENSE DESTINATION ${ProjectInstallBinDir})
@@ -128,8 +135,8 @@ install(FILES ${CMAKE_SOURCE_DIR}/RESOURCES_LICENSE DESTINATION ${ProjectInstall
 install(FILES ${CMAKE_SOURCE_DIR}/dynamicFiles.json DESTINATION ${ProjectInstallBinDir})
 install(FILES ${CMAKE_SOURCE_DIR}/server.json DESTINATION ${ProjectInstallBinDir})
 
-install(TARGETS GRUpdater RUNTIME DESTINATION ${ProjectInstallBinDir} LIBRARY DESTINATION ${ProjectInstallBinDir})
-install(TARGETS GRUpdaterCmd RUNTIME DESTINATION ${ProjectInstallBinDir})
+install(TARGETS GRUpdater ${ProjectRuntimeDependencySet} RUNTIME DESTINATION ${ProjectInstallBinDir} LIBRARY DESTINATION ${ProjectInstallBinDir})
+install(TARGETS GRUpdaterCmd ${ProjectRuntimeDependencySet} RUNTIME DESTINATION ${ProjectInstallBinDir})
 
 #Install all dlls dependencies on windows
 if(WIN32)
@@ -139,4 +146,20 @@ if(WIN32)
     foreach (FGE_LINK_LIBRARY ${FGE_LINK_SERVER_LIBRARIES})
         install(FILES $<TARGET_FILE:${FGE_LINK_LIBRARY}> DESTINATION ${ProjectInstallBinDir})
     endforeach()
+endif()
+
+#Install all shared libraries dependencies on linux (FastEngine, SDL3, OpenSSL, libzip, ...)
+#except the ones that must come from the user system (glibc, libstdc++, libgcc)
+if (UNIX AND NOT APPLE)
+    install(RUNTIME_DEPENDENCY_SET ProjectRuntimeDependencies
+            DIRECTORIES
+                $<TARGET_FILE_DIR:FastEngine::FastEngine>
+                $<TARGET_FILE_DIR:SDL3::SDL3-shared>
+                $<TARGET_FILE_DIR:SDL3_image::SDL3_image-shared>
+                $<TARGET_FILE_DIR:SDL3_mixer::SDL3_mixer-shared>
+                $<TARGET_FILE_DIR:GRUpdater>
+            PRE_EXCLUDE_REGEXES
+                "^ld-linux" "^libc\\.so" "^libm\\.so" "^libdl\\.so" "^libpthread\\.so" "^librt\\.so"
+                "^libresolv\\.so" "^libutil\\.so" "^libstdc\\+\\+\\.so" "^libgcc_s\\.so"
+            LIBRARY DESTINATION ${ProjectInstallBinDir})
 endif()

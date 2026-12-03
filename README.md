@@ -25,7 +25,7 @@ The game aims to provide a simple, relaxing experience with a focus on ease of u
 ## Current Status
 
 - **Development Stage**: Public, in development.
-- **Version**: 0.3.0
+- **Version**: 0.4.0
 - **WIP**: There is still a lot todo, but the core gameplay is functional.
 
 ---

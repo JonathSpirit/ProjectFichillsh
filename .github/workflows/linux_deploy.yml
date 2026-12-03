@@ -1,0 +1,86 @@
+name: linux_deploy_gcc_64bit
+
+on: workflow_dispatch
+
+env:
+  # FastEngine release used to build the game, it must contain bin/fgeDeploy
+  FASTENGINE_TAG: v0.9.6
+
+jobs:
+  deploy:
+    # Must not be older than the runner used to build the FastEngine release (glibc version)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write         # create the draft release
+      id-token: write         # sign the build provenance attestation (Sigstore)
+      attestations: write     # store the attestation
+      artifact-metadata: write
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        submodules: 'recursive'
+
+    - uses: robinraju/release-downloader@v1
+      with:
+        repository: 'JonathSpirit/FastEngine'
+        fileName: 'FastEngine-linux-64.zip'
+        tag: ${{ env.FASTENGINE_TAG }}
+        preRelease: true
+        extract: true
+        out-file-path: 'fastengine'
+
+    # zipcmp/zipmerge/ziptool are required by the libzip CMake config on Ubuntu.
+    # patchelf is used by fgeDeploy to make the bundled libraries find each other.
+    - name: Install dependencies
+      run: sudo apt-get update && sudo apt-get install -y libssl-dev libzip-dev zipcmp zipmerge ziptool patchelf
+
+    # The extracted folder name contains the FastEngine version, so it's searched instead of written here.
+    # The executable bit can be lost when extracting the zip.
+    - name: Locate FastEngine
+      run: |
+        DEPLOY=$(find fastengine -name fgeDeploy -type f -print -quit)
+        CONFIG=$(find fastengine -name FastEngineConfig.cmake -print -quit)
+        if [ -z "$DEPLOY" ] || [ -z "$CONFIG" ]; then
+          echo "fgeDeploy or FastEngineConfig.cmake is missing from FastEngine $FASTENGINE_TAG"
+          exit 1
+        fi
+        chmod +x "$DEPLOY"
+        echo "FGE_DEPLOY=$PWD/$DEPLOY" >> $GITHUB_ENV
+        echo "FGE_CONFIG_DIR=$PWD/$(dirname "$CONFIG")" >> $GITHUB_ENV
+
+    # Installs the game with all its shared libraries (see CMakeLists.txt), except glibc, libstdc++ and libgcc
+    - name: Build
+      run: '"$FGE_DEPLOY" build -- -DFastEngine_DIR="$FGE_CONFIG_DIR"'
+
+    # fgeDeploy installs into install-deploy/<project name> and zips into dist/.
+    # Also exports RELEASE_TAG for the release step.
+    - name: Package
+      run: '"$FGE_DEPLOY" package'
+
+    # Verify with: gh attestation verify <zip> -R JonathSpirit/ProjectFichillsh
+    - uses: actions/attest@v4
+      with:
+        subject-path: 'dist/*.zip'
+
+    - uses: actions/upload-artifact@v7
+      with:
+        name: Linux64
+        path: install-deploy/Fichillsh
+        if-no-files-found: error
+        retention-days: 3
+        compression-level: 9
+
+    # The release can already exist if the deploy of another platform ran first
+    - name: Create or update draft release
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+          gh release upload "$RELEASE_TAG" dist/*.zip --clobber
+        else
+          gh release create "$RELEASE_TAG" dist/*.zip --draft --generate-notes --title "$RELEASE_TAG" --target "$GITHUB_SHA"
+        fi

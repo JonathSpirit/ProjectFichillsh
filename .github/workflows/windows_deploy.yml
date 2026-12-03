@@ -80,8 +80,14 @@ jobs:
         retention-days: 3
         compression-level: 9
 
-    - name: Create draft release
+    # The release can already exist if the deploy of another platform ran first
+    - name: Create or update draft release
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
-      run: gh release create "$RELEASE_TAG" dist/*.zip --draft --generate-notes --title "$RELEASE_TAG" --target "$GITHUB_SHA"
+      run: |
+        if gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
+          gh release upload "$RELEASE_TAG" dist/*.zip --clobber
+        else
+          gh release create "$RELEASE_TAG" dist/*.zip --draft --generate-notes --title "$RELEASE_TAG" --target "$GITHUB_SHA"
+        fi
