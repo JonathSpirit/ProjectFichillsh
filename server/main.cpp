@@ -224,7 +224,7 @@ public:
 
             auto tickTimeStart = std::chrono::steady_clock::now();
 
-            auto const deltaTime = std::chrono::duration_cast<fge::DeltaTime>(mainClock.restart());
+            fge::DeltaTime const deltaTime = mainClock.restart();
 
             //Receive packets
             fge::net::ReceivedPacketPtr netPacket;

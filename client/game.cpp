@@ -63,7 +63,7 @@ void GameHandler::updateWorld(fge::DeltaTime const& deltaTime)
     // The simulation always advances by F_PHYSICS_TIMESTEP, whatever the framerate is.
     // The remaining time (accumulator) is used to interpolate the rendered state between
     // the previous and the current physics state.
-    auto frameTime = fge::DurationToSecondFloat(deltaTime);
+    auto frameTime = deltaTime.seconds();
 
     // Avoid the "spiral of death" when a frame takes too long (breakpoint, window drag, loading...)
     frameTime = std::min(frameTime, F_PHYSICS_MAX_FRAME_TIME);
@@ -508,7 +508,7 @@ fge::SignalF GenerateFishTrajectory(float difficultyRatio,
 
 FGE_OBJ_UPDATE_BODY(Minigame)
 {
-    auto const delta = fge::DurationToSecondFloat(deltaTime);
+    auto const delta = deltaTime.seconds();
     this->g_currentTime += delta;
 
     switch (this->g_state)
@@ -908,7 +908,7 @@ void SellingFish::update(fge::RenderTarget& target,
                          fge::DeltaTime const& deltaTime,
                          fge::Scene& scene)
 {
-    auto const delta = fge::DurationToSecondFloat(deltaTime);
+    auto const delta = deltaTime.seconds();
 
     switch (this->g_state)
     {
@@ -1015,7 +1015,7 @@ FishAward::FishAward(FishInstance const& fishReward, GameHandler::NewRecords_t n
 
 void FishAward::update(fge::RenderTarget& target, fge::Event& event, fge::DeltaTime const& deltaTime, fge::Scene& scene)
 {
-    auto const delta = fge::DurationToSecondFloat(deltaTime);
+    auto const delta = deltaTime.seconds();
     this->g_currentTime += delta;
     auto sinus = std::sin(this->g_currentTime * 2.0f);
     this->g_fish.setRotation(sinus * 10.0f);
@@ -1216,7 +1216,7 @@ void MultiplayerFishAward::update(fge::RenderTarget& target,
                                   fge::DeltaTime const& deltaTime,
                                   fge::Scene& scene)
 {
-    auto const delta = fge::DurationToSecondFloat(deltaTime);
+    auto const delta = deltaTime.seconds();
     this->g_currentTime += delta;
     auto sinus = std::sin(this->g_currentTime * 2.0f);
     this->g_fish.setRotation(sinus * 10.0f);
@@ -1473,7 +1473,7 @@ void FishCollection::close()
 
 FGE_OBJ_UPDATE_BODY(FishCollectionIcon)
 {
-    float const delta = fge::DurationToSecondFloat(deltaTime);
+    float const delta = deltaTime.seconds();
     this->g_time += delta;
 
     switch (this->g_state)
@@ -1606,7 +1606,7 @@ fge::RectFloat FishCollectionIcon::getLocalBounds() const
 
 FGE_OBJ_UPDATE_BODY(PlayerCoinIndicator)
 {
-    float const delta = fge::DurationToSecondFloat(deltaTime);
+    float const delta = deltaTime.seconds();
     this->g_time += delta;
 
     switch (this->g_state)

@@ -480,7 +480,7 @@ public:
             }
 
             //Update
-            auto const deltaTime = std::chrono::duration_cast<fge::DeltaTime>(mainClock.restart());
+            fge::DeltaTime const deltaTime = mainClock.restart();
             this->update(renderWindow, event, deltaTime);
             gGameHandler->update(deltaTime);
             objPlayer->centerCamera(renderWindow);

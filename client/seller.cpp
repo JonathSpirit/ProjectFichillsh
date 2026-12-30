@@ -17,7 +17,7 @@ FGE_OBJ_UPDATE_BODY(Seller)
     FGE_OBJ_UPDATE_CALL(this->g_objAnim);
     FGE_OBJ_UPDATE_CALL(this->g_objAnimShadow);
 
-    auto const delta = fge::DurationToSecondFloat(deltaTime);
+    auto const delta = deltaTime.seconds();
 
     //Update plan
     if (this->g_player.lock()->getObject()->getPosition().y < this->getPosition().y)

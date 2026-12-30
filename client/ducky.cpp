@@ -18,7 +18,7 @@ FGE_OBJ_UPDATE_BODY(Ducky)
     FGE_OBJ_UPDATE_CALL(this->g_objAnim);
     FGE_OBJ_UPDATE_CALL(this->g_objAnimShadow);
 
-    auto const delta = fge::DurationToSecondFloat(deltaTime);
+    auto const delta = deltaTime.seconds();
 
     if (this->g_handlingQuack)
     {

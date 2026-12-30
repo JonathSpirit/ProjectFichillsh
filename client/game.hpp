@@ -145,7 +145,7 @@ public:
 private:
     b2WorldId g_bworld{};
     float g_physicsAccumulator = 0.0f;
-    fge::DeltaTime g_checkTime{0};
+    fge::Duration g_checkTime{0};
     fge::Scene* g_scene;
     fge::net::ClientSideNetUdp* g_network;
     unsigned int g_fishCountDown = 0;

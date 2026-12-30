@@ -44,7 +44,7 @@ FishBait::FishBait(fge::Vector2i const& throwDirection, fge::Vector2f const& pos
 #ifdef FGE_DEF_SERVER
 FGE_OBJ_UPDATE_BODY(FishBait)
 {
-    auto const delta = fge::DurationToSecondFloat(deltaTime);
+    auto const delta = deltaTime.seconds();
     this->g_time += delta;
 
     switch (this->g_state)
@@ -91,7 +91,7 @@ FGE_OBJ_UPDATE_BODY(FishBait)
 #else
 FGE_OBJ_UPDATE_BODY(FishBait)
 {
-    auto const delta = fge::DurationToSecondFloat(deltaTime);
+    auto const delta = deltaTime.seconds();
     this->g_time += delta;
 
     switch (this->g_state)
@@ -246,7 +246,7 @@ FGE_OBJ_UPDATE_BODY(PlayerChatMessage)
         this->setPosition(player->getObject()->getPosition());
     }
 
-    this->g_time += fge::DurationToSecondFloat(deltaTime);
+    this->g_time += deltaTime.seconds();
 
     if (this->g_fading)
     {
@@ -334,7 +334,7 @@ FGE_OBJ_UPDATE_BODY(Player)
 
     if (!this->g_isUserControlled)
     {
-        auto const delta = fge::DurationToSecondFloat(deltaTime);
+        auto const delta = deltaTime.seconds();
         this->g_serverPositionTimer += delta;
 
         //Move toward the last received position, the speed is computed in setServerPosition()
