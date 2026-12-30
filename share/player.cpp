@@ -334,27 +334,17 @@ FGE_OBJ_UPDATE_BODY(Player)
 
     if (!this->g_isUserControlled)
     {
-        auto const delta = deltaTime.seconds();
-        this->g_serverPositionTimer += delta;
-
-        //Move toward the last received position, the speed is computed in setServerPosition()
-        this->setPosition(fge::ReachVector(this->getPosition(), this->g_serverPosition, this->g_remoteSpeed, delta));
-
         switch (this->g_state)
         {
         case States::WALKING:
         {
             //Player animation
-            //The remote player is considered walking as long as he hasn't reached the last received position
-            //or as long as new positions keep coming. Otherwise, the animation would switch to idle between
-            //2 network updates and the walk animation would be cut.
-            bool const hasMoveDirection = this->g_remoteMoveDirection.x != 0 || this->g_remoteMoveDirection.y != 0;
-            bool const isMoving =
-                    hasMoveDirection &&
-                    (fge::GetDistanceBetween(this->getPosition(), this->g_serverPosition) > 0.01f ||
-                     this->g_serverPositionTimer < this->g_serverPositionInterval * F_PLAYER_REMOTE_IDLE_FACTOR);
+            auto const& displacement = this->g_netPosition->getLastDisplacement();
+            fge::Vector2i const moveDirection{displacement.x <= -0.1f ? -1 : (displacement.x >= 0.1f ? 1 : 0),
+                                              displacement.y <= -0.1f ? -1 : (displacement.y >= 0.1f ? 1 : 0)};
+            bool const isMoving = this->g_netPosition->isMoving() && moveDirection != fge::Vector2i{0, 0};
 
-            fge::Vector2i const animDirection = isMoving ? this->g_remoteMoveDirection : this->g_direction;
+            fge::Vector2i const animDirection = isMoving ? moveDirection : this->g_direction;
 
             std::string animationName;
             if (animDirection.y == -1)
@@ -529,7 +519,6 @@ FGE_OBJ_UPDATE_BODY(Player)
     }
 
     //Position is updated by GameHandler::updateWorld() via interpolatePhysicsState()
-    this->g_serverPosition = this->getPosition();
 
     //Update plan
     float distanceDown = std::numeric_limits<float>::max();
@@ -701,16 +690,17 @@ void Player::networkRegister()
 {
     this->_netList.clear();
 
+    this->g_netPosition = this->_netList.push<fge::net::NetworkTypeSmoothVec2Float>(
+            fge::DataAccessor<fge::Vector2f>{&this->getPosition(),
+                                             [&](auto const& position) { this->setPosition(position); }},
+            F_PLAYER_REMOTE_TELEPORT_DISTANCE);
+
 #ifdef FGE_DEF_SERVER
-    this->_netList.pushTrivial<fge::Vector2f>(fge::DataAccessor<fge::Vector2f>{
-            &this->getPosition(), [&](auto const& position) { this->setPosition(position); }});
     this->_netList.pushTrivial<fge::Vector2i>(fge::DataAccessor<fge::Vector2i>{
             &this->g_direction, [&](auto const& direction) { this->setDirection(direction); }});
     this->_netList.pushTrivial<States>(fge::DataAccessor<States>{&this->g_state});
     this->_netList.push<fge::net::NetworkTypePropertyList<std::string>>(&this->_properties, "playerId");
 #else
-    this->_netList.pushTrivial<fge::Vector2f>(fge::DataAccessor<fge::Vector2f>{
-            &this->g_serverPosition, [&](auto const& position) { this->setServerPosition(position); }});
     this->_netList.pushTrivial<fge::Vector2i>(fge::DataAccessor<fge::Vector2i>{
             &this->g_direction, [&](auto const& direction) { this->setServerDirection(direction); }});
     this->_netList.pushTrivial<States>(
@@ -735,7 +725,6 @@ void Player::unpack(fge::net::Packet const& pck)
     pck >> position >> direction >> stat >> playerId;
 
     this->setPosition(position);
-    this->setServerPosition(position);
     this->setServerDirection(direction);
     this->setServerState(stat);
     this->_properties["playerId"] = playerId;
@@ -780,41 +769,6 @@ void Player::setState(States state)
         this->g_objAnim.getAnimation().setGroup(animationName);
         this->g_objAnimShadow.getAnimation().setGroup(animationName);
     }
-}
-void Player::setServerPosition(fge::Vector2f const& position)
-{
-#ifndef FGE_DEF_SERVER
-    if (!this->g_isUserControlled)
-    {
-        //Estimate the time between 2 received positions (smoothed in order to absorb the network jitter)
-        float const interval = this->g_serverPositionTimer;
-        this->g_serverPositionTimer = 0.0f;
-        if (interval > 0.0f && interval <= F_PLAYER_REMOTE_MAX_INTERVAL)
-        {
-            this->g_serverPositionInterval = this->g_serverPositionInterval * 0.8f + interval * 0.2f;
-        }
-
-        //Direction of the received displacement (used for the walk animation)
-        auto const displacement = position - this->g_serverPosition;
-        this->g_remoteMoveDirection = {displacement.x <= -0.1f ? -1 : (displacement.x >= 0.1f ? 1 : 0),
-                                       displacement.y <= -0.1f ? -1 : (displacement.y >= 0.1f ? 1 : 0)};
-
-        float const distance = fge::GetDistanceBetween(this->getPosition(), position);
-        if (distance >= F_PLAYER_REMOTE_TELEPORT_DISTANCE)
-        { //Too far (teleport, lag spike ...), no interpolation
-            this->setPosition(position);
-            this->g_remoteSpeed = F_PLAYER_SPEED;
-        }
-        else
-        {
-            //The speed is chosen so that the player reaches this position when the next one is expected,
-            //this way the movement is continuous instead of "move fast then wait for the next packet"
-            this->g_remoteSpeed = std::clamp(distance / this->g_serverPositionInterval, F_PLAYER_REMOTE_MIN_SPEED,
-                                             F_PLAYER_REMOTE_MAX_SPEED);
-        }
-    }
-#endif
-    this->g_serverPosition = position;
 }
 void Player::setServerDirection(fge::Vector2i const& direction)
 {
